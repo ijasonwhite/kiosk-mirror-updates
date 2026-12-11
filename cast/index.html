@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share your screen to a kiosk</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0a0f1c; color: #fff;
+         font: 17px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { width: min(92vw, 460px); padding: 32px 0; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  p { margin: 0 0 18px; color: #b9c2d6; }
+  label { display: block; font-size: 14px; color: #b9c2d6; margin-bottom: 6px; }
+  input { width: 100%; padding: 14px 16px; font: inherit; font-size: 22px; letter-spacing: .08em; text-transform: uppercase;
+          color: #fff; background: #151c2e; border: 2px solid #2a3552; border-radius: 10px; outline: none; }
+  input:focus { border-color: #6ea8ff; }
+  button { width: 100%; margin-top: 16px; padding: 15px; font: inherit; font-weight: 600; color: #fff; background: #0b5fff;
+           border: 0; border-radius: 10px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.stop { background: #b3261e; }
+  #status { margin-top: 18px; min-height: 1.5em; color: #b9c2d6; }
+  #status.error { color: #ffb4a9; }
+  #status.ok { color: #8fd3a6; }
+  .hidden { display: none; }
+  small { display: block; margin-top: 26px; color: #6f7a94; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Share your screen</h1>
+  <p>Enter the code shown on the kiosk, then choose what to share. Your computer and the kiosk need to be on the same network.</p>
+
+  <div id="setup">
+    <label for="code">Kiosk code</label>
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABC-1234" maxlength="15">
+    <div id="pinRow" class="hidden" style="margin-top:14px">
+      <label for="pin">PIN shown on the kiosk</label>
+      <input id="pin" autocomplete="off" inputmode="numeric" placeholder="1234" maxlength="64">
+    </div>
+    <button id="share">Share screen</button>
+  </div>
+  <div id="live" class="hidden">
+    <button id="stop" class="stop">Stop sharing</button>
+  </div>
+  <div id="status" role="status"></div>
+  <small>Works in Chrome and Edge on Windows, Mac, Linux and Chromebooks. On a Mac, iPhone or iPad you can use Screen Mirroring instead and skip this page.</small>
+</main>
+
+<script>
+"use strict";
+// Screen sharing to a Kiosk Mirror receiver. The browser captures a screen,
+// window or tab and sends it straight to the kiosk over the local network
+// with WebRTC. This page only carries the first handshake.
+
+const PORT = 7080;
+const $ = id => document.getElementById(id);
+const params = new URLSearchParams(location.search);
+let pc = null, stream = null, kiosk = null;
+
+function say(text, kind) { const s = $("status"); s.textContent = text; s.className = kind || ""; }
+
+// The kiosk's code is its IPv4 address in Crockford base 32 (XXX-XXXX).
+// A plain IP address is accepted too.
+function addressFromCode(raw) {
+  const text = raw.trim();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(text)) return text;
+  const clean = text.toUpperCase().replace(/[^0-9A-Z]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+  if (clean.length !== 7) return null;
+  const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+  let v = 0n;
+  for (const ch of clean) { const i = alphabet.indexOf(ch); if (i < 0) return null; v = (v << 5n) | BigInt(i); }
+  if (v > 0xFFFFFFFFn) return null;
+  return [24n, 16n, 8n, 0n].map(s => Number((v >> s) & 255n)).join(".");
+}
+
+async function call(path, body) {
+  const options = { method: body ? "POST" : "GET", mode: "cors" };
+  if (body) { options.headers = { "Content-Type": "application/json" }; options.body = JSON.stringify(body); }
+  // This page is HTTPS and the kiosk is plain HTTP on the local network.
+  // Current Chrome and Edge allow that for local addresses once you approve
+  // the "devices on your local network" prompt; this option asks for it.
+  if (location.protocol === "https:") options.targetAddressSpace = "local";
+  const res = await fetch(`http://${kiosk}:${PORT}${path}`, options);
+  let json = {};
+  try { json = await res.json(); } catch (e) { /* empty body */ }
+  return { status: res.status, json };
+}
+
+function gathered(conn) {
+  return new Promise(resolve => {
+    if (conn.iceGatheringState === "complete") return resolve();
+    const done = () => { if (conn.iceGatheringState === "complete") { conn.removeEventListener("icegatheringstatechange", done); resolve(); } };
+    conn.addEventListener("icegatheringstatechange", done);
+    setTimeout(resolve, 4000);   // never wait for ever on a slow network scan
+  });
+}
+
+// For automated tests: an animated pattern instead of a real screen, so no picker is needed.
+function testStream() {
+  const c = document.createElement("canvas"); c.width = 1280; c.height = 720;
+  const g = c.getContext("2d"); let n = 0;
+  setInterval(() => {
+    g.fillStyle = "#102040"; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = "#ffcc33"; g.fillRect((n * 12) % c.width, 260, 200, 200);
+    g.fillStyle = "#fff"; g.font = "64px sans-serif"; g.fillText("browser test frame " + (n++), 60, 120);
+  }, 33);
+  return c.captureStream(30);
+}
+
+async function start() {
+  kiosk = addressFromCode($("code").value);
+  if (!kiosk) { say("That code does not look right. It is on the kiosk's main screen, like ABC-1234.", "error"); return; }
+  $("share").disabled = true;
+  try {
+    if (!stream) {
+      say("Choose what to share…");
+      stream = params.has("test") ? testStream()
+        : await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 30, max: 30 } }, audio: true });
+    }
+    say("Connecting to the kiosk…");
+    pc = new RTCPeerConnection({ iceServers: [] });
+    for (const track of stream.getTracks()) {
+      const sender = pc.addTrack(track, stream);
+      if (track.kind === "video") {
+        track.contentHint = "detail";           // favour sharp text over smooth motion
+        track.addEventListener("ended", stop);  // the browser's own "Stop sharing" bar
+        const p = sender.getParameters();
+        if (p.encodings && p.encodings.length) { p.encodings[0].maxBitrate = 8_000_000; sender.setParameters(p).catch(() => {}); }
+      }
+    }
+    pc.addEventListener("connectionstatechange", () => {
+      if (pc && pc.connectionState === "connected") say("Sharing to " + ($("code").dataset.name || "the kiosk") + ".", "ok");
+      if (pc && (pc.connectionState === "failed" || pc.connectionState === "closed")) stop("The connection to the kiosk was lost.");
+    });
+    await pc.setLocalDescription(await pc.createOffer());
+    await gathered(pc);
+
+    const body = { sdp: pc.localDescription.sdp, name: (params.get("name") || navigator.platform || "A browser") + " (browser)" };
+    if ($("pin").value) body.pin = $("pin").value.trim();
+    const { status, json } = await call("/offer", body);
+    if (status === 401) {
+      pc.close(); pc = null;
+      $("pinRow").classList.remove("hidden"); $("pin").focus();
+      say(json.shown === false ? "This kiosk needs its PIN." : "Enter the PIN now showing on the kiosk, then press Share screen again.", "error");
+      return;
+    }
+    if (status === 409) { throw new Error("The kiosk is already showing someone else's screen."); }
+    if (status !== 200 || !json.sdp) { throw new Error("The kiosk could not start the session."); }
+    $("code").dataset.name = json.name || "";
+    await pc.setRemoteDescription({ type: "answer", sdp: json.sdp });
+    localStorage.setItem("kiosk-code", $("code").value.trim());
+    $("setup").classList.add("hidden"); $("live").classList.remove("hidden");
+    say("Starting…");
+  } catch (e) {
+    const denied = e && (e.name === "NotAllowedError" || e.name === "AbortError");
+    stop(denied ? "Nothing was shared." :
+      (e instanceof TypeError ? "Could not reach the kiosk. Check the code, that you are on the same network, and allow access to local devices if the browser asks." : e.message));
+  } finally {
+    $("share").disabled = false;
+  }
+}
+
+async function stop(message) {
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+  if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; }
+  if (kiosk) { try { await call("/stop", {}); } catch (e) {} }
+  $("live").classList.add("hidden"); $("setup").classList.remove("hidden");
+  say(typeof message === "string" ? message : "Stopped.", typeof message === "string" ? "error" : "");
+}
+
+$("share").addEventListener("click", start);
+$("stop").addEventListener("click", () => stop());
+$("code").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+$("pin").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
+$("code").value = params.get("code") || location.hash.replace(/^#/, "") || localStorage.getItem("kiosk-code") || "";
+if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+  say("This browser cannot share its screen. Use Chrome or Edge on a computer.", "error"); $("share").disabled = true;
+}
+if (params.has("test") && params.has("auto")) start();
+window.kioskCastState = () => ({ connection: pc ? pc.connectionState : "none", status: $("status").textContent });
+</script>
+</body>
+</html>
