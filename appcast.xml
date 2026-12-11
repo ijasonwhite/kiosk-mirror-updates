@@ -5,6 +5,17 @@
     <language>en</language>
     <!-- ITEMS -->
     <item>
+      <title>Kiosk Mirror 1.2.2</title>
+      <pubDate>Fri, 11 Dec 2026 14:33:34 +0000</pubDate>
+      <sparkle:version>5</sparkle:version>
+      <sparkle:shortVersionString>1.2.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>24</sparkle:minimumSystemVersion>
+      <description><![CDATA[<pre>- A QR code on the main screen. Scan it to open the sharing page with the kiosk&#x27;s code already filled in.
+- The main screen shows the full address, https://tinyurl.com/kiocast.
+- Sharing from a browser keeps working after settings are changed.</pre>]]></description>
+      <enclosure url="https://github.com/ijasonwhite/kiosk-mirror-updates/releases/download/v1.2.2/KioskMirror-1.2.2.apk" sparkle:sha256="ca6cbd2804c15cb42ebbbe8c330ef72713c52f3d404d7bab31e43c64ca2a67a6" length="28884000" type="application/vnd.android.package-archive"/>
+    </item>
+    <item>
       <title>Kiosk Mirror 1.2.1</title>
       <pubDate>Fri, 11 Dec 2026 14:26:19 +0000</pubDate>
       <sparkle:version>4</sparkle:version>
