@@ -4,5 +4,17 @@
     <title>Kiosk Mirror</title>
     <language>en</language>
     <!-- ITEMS -->
+    <item>
+      <title>Kiosk Mirror 1.2.0</title>
+      <pubDate>Fri, 11 Dec 2026 14:21:43 +0000</pubDate>
+      <sparkle:version>3</sparkle:version>
+      <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>24</sparkle:minimumSystemVersion>
+      <description><![CDATA[<pre>- Share a screen from Windows or a Chromebook. In Chrome or Edge, open the address shown on the kiosk, type its code and pick a screen, window or tab. Nothing to install.
+- Macs, iPhones and iPads carry on using Screen Mirroring as before.
+- The main screen now explains both ways in.
+- If another device on the network has the same name, the kiosk tries again for its own name before settling for a numbered one.</pre>]]></description>
+      <enclosure url="https://github.com/ijasonwhite/kiosk-mirror-updates/releases/download/v1.2.0/KioskMirror-1.2.0.apk" sparkle:sha256="fea8168b2b3d7636f245abc89b9ff6c0fb4dcb2e12419276886d7f18aca1cdcc" length="28670820" type="application/vnd.android.package-archive"/>
+    </item>
   </channel>
 </rss>
