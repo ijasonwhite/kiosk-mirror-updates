@@ -181,7 +181,11 @@ $("code").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
 $("pin").addEventListener("keydown", e => { if (e.key === "Enter") start(); });
 $("code").value = params.get("code") || location.hash.replace(/^#/, "") || localStorage.getItem("kiosk-code") || "";
 if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
-  say("This browser cannot share its screen. Use Chrome or Edge on a computer.", "error"); $("share").disabled = true;
+  // Phones and tablets land here after scanning the kiosk's QR code.
+  const code = $("code").value;
+  say("Phones and tablets cannot share a screen from a browser. On an iPhone or iPad, use Screen Mirroring in Control Centre. " +
+      "On a computer, open this page in Chrome or Edge" + (code ? " and enter " + code + "." : "."), "error");
+  $("share").disabled = true;
 }
 if (params.has("test") && params.has("auto")) start();
 window.kioskCastState = () => ({ connection: pc ? pc.connectionState : "none", status: $("status").textContent });
