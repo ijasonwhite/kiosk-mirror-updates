@@ -5,6 +5,16 @@
     <language>en</language>
     <!-- ITEMS -->
     <item>
+      <title>Kiosk Mirror 1.2.1</title>
+      <pubDate>Fri, 11 Dec 2026 14:26:19 +0000</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>24</sparkle:minimumSystemVersion>
+      <description><![CDATA[<pre>- A shorter address for sharing from Windows or a Chromebook: tinyurl.com/kiocast.
+- Settings now offers a button to let the kiosk install its own updates, so they no longer wait for someone to approve them.</pre>]]></description>
+      <enclosure url="https://github.com/ijasonwhite/kiosk-mirror-updates/releases/download/v1.2.1/KioskMirror-1.2.1.apk" sparkle:sha256="181a77c304e6e0167b6b87e43dde20a4cf4341c321539b4514130bc4c083c77b" length="28670820" type="application/vnd.android.package-archive"/>
+    </item>
+    <item>
       <title>Kiosk Mirror 1.2.0</title>
       <pubDate>Fri, 11 Dec 2026 14:21:43 +0000</pubDate>
       <sparkle:version>3</sparkle:version>
