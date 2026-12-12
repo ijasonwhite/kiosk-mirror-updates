@@ -5,6 +5,15 @@
     <language>en</language>
     <!-- ITEMS -->
     <item>
+      <title>Kiosk Mirror 1.2.3</title>
+      <pubDate>Sat, 12 Dec 2026 19:15:00 +0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>1.2.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>24</sparkle:minimumSystemVersion>
+      <description><![CDATA[<pre>- Settings work properly with a Fire TV remote. Moving down the list no longer opens the keyboard at every text box: press OK on a box to type in it.</pre>]]></description>
+      <enclosure url="https://github.com/ijasonwhite/kiosk-mirror-updates/releases/download/v1.2.3/KioskMirror-1.2.3.apk" sparkle:sha256="a3b1615c87340f1e168e269fcf00c34d5e26add4ce0fdc6d41ce98a78b416d2d" length="28884000" type="application/vnd.android.package-archive"/>
+    </item>
+    <item>
       <title>Kiosk Mirror 1.2.2</title>
       <pubDate>Fri, 11 Dec 2026 14:33:34 +0000</pubDate>
       <sparkle:version>5</sparkle:version>
